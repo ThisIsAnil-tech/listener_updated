@@ -1,21 +1,20 @@
 class ConversationApp {
     constructor() {
         this.conversationHistory = [];
-        this.isListening = false;
-        this.recognition = null;
-        
         this.initializeElements();
         this.initializeEventListeners();
-        this.initializeSpeechRecognition();
     }
 
     initializeElements() {
         this.chatMessages = document.getElementById('chat-messages');
         this.userInput = document.getElementById('user-input');
         this.sendBtn = document.getElementById('send-btn');
-        this.listenBtn = document.getElementById('listen-btn');
         this.clearBtn = document.getElementById('clear-btn');
+        this.profileBtn = document.getElementById('profile-btn');
         this.status = document.getElementById('status');
+        this.modal = document.getElementById('profile-modal');
+        this.closeBtn = document.querySelector('.close');
+        this.profileInfo = document.getElementById('profile-info');
     }
 
     initializeEventListeners() {
@@ -23,57 +22,16 @@ class ConversationApp {
         this.userInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') this.sendMessage();
         });
-        this.listenBtn.addEventListener('click', () => this.toggleListening());
         this.clearBtn.addEventListener('click', () => this.clearChat());
-    }
-
-    initializeSpeechRecognition() {
-        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            this.recognition = new SpeechRecognition();
-            
-            this.recognition.continuous = false;
-            this.recognition.interimResults = false;
-            this.recognition.lang = 'en-US';
-
-            this.recognition.onstart = () => {
-                this.isListening = true;
-                this.listenBtn.innerHTML = '🔴 Stop Listening';
-                this.listenBtn.classList.add('listening');
-                this.updateStatus('Listening... Speak now!');
-            };
-
-            this.recognition.onend = () => {
-                this.isListening = false;
-                this.listenBtn.innerHTML = '🎤 Start Listening';
-                this.listenBtn.classList.remove('listening');
-                this.updateStatus('Ready to chat!');
-            };
-
-            this.recognition.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                this.userInput.value = transcript;
-                this.sendMessage();
-            };
-
-            this.recognition.onerror = (event) => {
-                console.error('Speech recognition error:', event.error);
-                this.updateStatus('Error with speech recognition: ' + event.error);
-            };
-        } else {
-            this.listenBtn.style.display = 'none';
-            this.updateStatus('Speech recognition not supported in this browser');
-        }
-    }
-
-    toggleListening() {
-        if (!this.recognition) return;
-
-        if (this.isListening) {
-            this.recognition.stop();
-        } else {
-            this.recognition.start();
-        }
+        this.profileBtn.addEventListener('click', () => this.showProfile());
+        this.closeBtn.addEventListener('click', () => this.closeModal());
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target === this.modal) {
+                this.closeModal();
+            }
+        });
     }
 
     async sendMessage() {
@@ -83,15 +41,12 @@ class ConversationApp {
         // Add user message to chat
         this.addMessage(message, 'user');
         this.userInput.value = '';
-        this.updateStatus('AI is thinking...');
+        this.updateStatus('Thinking...');
 
         try {
             const response = await this.getAIResponse(message);
             this.addMessage(response, 'bot');
             this.updateStatus('Ready to chat!');
-            
-            // Speak the response
-            this.speakResponse(response);
         } catch (error) {
             console.error('Error:', error);
             this.addMessage('Sorry, I encountered an error. Please try again.', 'bot');
@@ -120,9 +75,9 @@ class ConversationApp {
                 { role: 'assistant', content: data.response }
             );
             
-            // Keep only last 20 messages to manage context size
-            if (this.conversationHistory.length > 20) {
-                this.conversationHistory = this.conversationHistory.slice(-20);
+            // Keep only last 10 messages to manage context size
+            if (this.conversationHistory.length > 10) {
+                this.conversationHistory = this.conversationHistory.slice(-10);
             }
             
             return data.response;
@@ -158,7 +113,7 @@ class ConversationApp {
         
         const contentDiv = document.createElement('div');
         contentDiv.className = 'message-content typing';
-        contentDiv.textContent = 'AI is typing';
+        contentDiv.textContent = 'Thinking';
         
         typingDiv.appendChild(contentDiv);
         this.chatMessages.appendChild(typingDiv);
@@ -172,21 +127,51 @@ class ConversationApp {
         }
     }
 
-    speakResponse(text) {
-        if ('speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.rate = 1.0;
-            utterance.pitch = 1.0;
-            utterance.volume = 0.8;
-            speechSynthesis.speak(utterance);
+    async showProfile() {
+        try {
+            const response = await fetch('/api/profile');
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                this.displayProfileInfo(data.profile);
+                this.modal.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Error fetching profile:', error);
         }
+    }
+
+    displayProfileInfo(profile) {
+        this.profileInfo.innerHTML = `
+            <div class="profile-item">
+                <strong>Name:</strong> ${profile.name}
+            </div>
+            <div class="profile-item">
+                <strong>Profession:</strong> ${profile.profession}
+            </div>
+            <div class="profile-item">
+                <strong>Interests:</strong> ${profile.interests.join(', ')}
+            </div>
+            <div class="profile-item">
+                <strong>Personality:</strong> ${profile.personality}
+            </div>
+            <div class="profile-item">
+                <strong>Response Style:</strong> ${profile.response_style}
+            </div>
+        `;
+    }
+
+    closeModal() {
+        this.modal.style.display = 'none';
     }
 
     clearChat() {
         this.chatMessages.innerHTML = `
             <div class="message bot-message">
                 <div class="message-content">
-                    Hi there! 👋 I'm your AI conversation partner. Feel free to ask me anything or just chat naturally!
+                    👋 Hi there! I'm Anil, your AI assistant. I can help answer questions, 
+                    have conversations, or share insights from my experience as a software developer. 
+                    What would you like to talk about?
                 </div>
             </div>
         `;
