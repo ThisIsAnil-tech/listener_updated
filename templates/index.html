@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Conversation Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI Conversation Assistant</h1>
+            <p>Talk naturally and get human-like responses</p>
+        </header>
+
+        <div class="chat-container">
+            <div id="chat-messages" class="chat-messages">
+                <div class="message bot-message">
+                    <div class="message-content">
+                        Hi there! 👋 I'm your AI conversation partner. Feel free to ask me anything or just chat naturally!
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="user-input" 
+                        placeholder="Type your message here..." 
+                        autocomplete="off"
+                    >
+                    <button id="send-btn">Send</button>
+                </div>
+                <div class="controls">
+                    <button id="listen-btn" class="secondary-btn">
+                        🎤 Start Listening
+                    </button>
+                    <button id="clear-btn" class="secondary-btn">
+                        🗑️ Clear Chat
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="status" id="status">
+            Ready to chat!
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
